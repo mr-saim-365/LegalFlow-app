@@ -142,7 +142,7 @@ export const useLF = create(persist((set, get) => {
       if (!['Intake submitted', 'Retained'].includes(lead.stage)) lead.stage = 'Consultation booked'
       notifyClient(s, lead, { kind: 'Consultation confirmed', subject: `Your consultation with ${a.name} is booked`, body: `Hi ${firstName(lead.name)}, your ${format.toLowerCase()} consultation with ${a.name} is booked for ${fmtDateTime(start)}. Ref ${c.id}.`, at: iso(t), consultId: c.id })
       notifyClient(s, lead, { kind: 'Consultation reminder', subject: 'Reminder: your consultation tomorrow', body: `Hi ${firstName(lead.name)}, a reminder of your consultation with ${a.name} on ${fmtDateTime(start)}.`, at: iso(t), scheduledFor: iso(Math.max(t + 6e4, new Date(start).getTime() - 24 * H)), consultId: c.id })
-      alertTeam(s, `New consultation: ${lead.name} with ${a.name}, ${fmtDateTime(start)}`, `/dashboard?tab=consults`, iso(t))
+      alertTeam(s, `New consultation: ${lead.name} with ${a.name}, ${fmtDateTime(start)}`, `/dashboard?tab=consults&consult=${c.id}`, iso(t))
       const m = s.matters.find((x) => x.id === lead.matterId)
       if (m) { m.milestones.push({ id: uid('ms'), label: `Consultation with ${a.name}`, at: start, kind: 'Appointment' }); act(m, `Consultation booked with ${a.name} for ${fmtDateTime(start)}`, 'Booking', iso(t)) }
       return { consult: c, lead }

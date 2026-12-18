@@ -110,6 +110,16 @@ How it works:
 - Reset demo restores the data and leaves you signed in.
 - This is a front-end demo sign-in for the concept build. A real deployment needs server-side authentication.
 
+### Who sees what (data isolation)
+
+| Account | Sees |
+|---|---|
+| Attorney | Only the matters they lead or support, their own consultations, the enquiries linked to those, and the client notices and alerts for them. The dashboard becomes My workspace and Analytics is worked out from their own work. They can't switch to another attorney's work or reassign a matter's team, and they don't see the client Portal or the public pages in the bar. New enquiries that no attorney has yet go to the administrator. A note at the top of each page says so. |
+| Firm administrator | Everything: Every matter, enquiry and consultation, the "Show work for" switch, team assignment, the client views and Reset demo. |
+| Client | Their own file only (see above). |
+
+The rules live in `src/auth.js` (`canSee`, `useViewer`) and `src/scope.js`, which hands each firm page only the signed-in person's records. Opening another person's record by link shows nothing. Store actions, such as the conflict check, still run on the full data. With sign-in off, everyone sees everything, as the spec's role switcher requires.
+
 ## Seed and reset
 Sample data comes from a fixed seed in `src/data/seed.js`: 168 enquiries over six months, their consultations
 and matters, plus four detailed client matters (Maya Torres, Daniel Kim, Sofia Alvarez, Robert Hale).

@@ -10,14 +10,18 @@ const DOTS = { Missing: '#a3392f', Uploaded: '#a86410', Reviewed: '#3f7a4f', Ver
 import { FileLine, Thread } from '../components/shared'
 import { useSlots, dayKey } from './Booking'
 import { fmtDate, fmtDateTime, fmtTime, ago } from '../lib/format'
+import { useScopedLF } from '../scope'
+import { useViewer } from '../auth'
 
 const TABS = [['overview', 'Overview'], ['matters', 'Matters'], ['intakes', 'New intakes'], ['leads', 'Leads'], ['documents', 'Documents'], ['consults', 'Consultations'], ['messages', 'Messages log']]
 
 export default function Dashboard() {
-  const s = useLF()
+  const s = useScopedLF()
+  const viewer = useViewer()
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') || 'overview'
-  const [me, setMe] = useState('')
+  const [pick, setMe] = useState('')
+  const me = viewer.all ? pick : viewer.me
   const go = (p) => setSp({ ...Object.fromEntries(sp), ...p }, { replace: true })
   const openMatter = (id) => go({ matter: id })
   const closeMatter = () => { const o = Object.fromEntries(sp); delete o.matter; delete o.mtab; setSp(o, { replace: true }) }
@@ -34,10 +38,10 @@ export default function Dashboard() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1.5">Module 4A.6 · Lawyer dashboard</p>
-          <h1 className="text-3xl font-semibold">Firm workspace</h1>
+          <h1 className="text-3xl font-semibold">{viewer.all ? 'Firm workspace' : 'My workspace'}</h1>
           <p className="mt-1.5 text-slate text-[15px]">Enquiries, intakes, matters, documents and consultations in one place. Changes show in the client portal at once.</p>
         </div>
-        <label className="flex items-center gap-2 text-sm"><span className="text-slate">Show work for</span><Select size="md" menuWidth={260} value={me} onChange={setMe} ariaLabel="Show work for" options={[{ value: '', label: 'All attorneys' }, ...ATTORNEYS.map((a) => ({ value: a.id, label: a.name, hint: a.title, icon: <Portrait a={a} className="h-6 w-6 !rounded-full" /> }))]} /></label>
+        {viewer.all && <label className="flex items-center gap-2 text-sm"><span className="text-slate">Show work for</span><Select size="md" menuWidth={260} value={me} onChange={setMe} ariaLabel="Show work for" options={[{ value: '', label: 'All attorneys' }, ...ATTORNEYS.map((a) => ({ value: a.id, label: a.name, hint: a.title, icon: <Portrait a={a} className="h-6 w-6 !rounded-full" /> }))]} /></label>}
       </div>
       <nav className="flex gap-1 border-b border-line overflow-x-auto no-scrollbar mb-5" role="tablist" aria-label="Dashboard sections">
         {TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setSp({ tab: k })} className={clsx('shrink-0 flex items-center gap-1.5 px-3.5 h-11 text-sm font-medium border-b-2 -mb-px', tab === k ? 'border-wine text-ink' : 'border-transparent text-slate hover:text-ink')}>{t}{counts[k] > 0 && <span className={clsx('num grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold', k === 'intakes' || k === 'leads' ? 'bg-wine text-white' : 'bg-mist text-ink')}>{counts[k]}</span>}</button>)}
@@ -94,7 +98,7 @@ function Overview({ s, mine, pending, active, docQueue, upcoming, newLeads, open
 }
 
 function Matters({ mine, openMatter }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [q, setQ] = useState('')
   const [pa, setPa] = useState('')
   const [st, setSt] = useState('')
@@ -137,7 +141,7 @@ function Intakes({ pending, openMatter }) {
   return <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{pending.map((m) => <IntakeCard key={m.id} m={m} openMatter={openMatter} />)}</div>
 }
 function IntakeCard({ m, openMatter }) {
-  const s = useLF()
+  const s = useScopedLF()
   const flagged = m.conflict.matches.length > 0 && !m.conflict.cleared
   return (
     <article className="card p-5 flex flex-col">
@@ -157,7 +161,7 @@ function IntakeCard({ m, openMatter }) {
 }
 
 function Leads({ openMatter }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [pa, setPa] = useState('')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
@@ -201,7 +205,7 @@ function Leads({ openMatter }) {
 }
 
 function DocQueue({ queue, openMatter }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [note, setNote] = useState({})
   if (!queue.length) return <Empty icon={FileClock} title="No documents waiting" text="Client uploads appear here for verification." />
   return (
@@ -219,7 +223,7 @@ function DocQueue({ queue, openMatter }) {
 }
 
 function Consults({ me }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [past, setPast] = useState(false)
   const [re, setRe] = useState(null)
   const now = Date.now()
@@ -250,7 +254,7 @@ function Consults({ me }) {
 }
 
 function Reschedule({ c, onClose }) {
-  const s = useLF()
+  const s = useScopedLF()
   const slots = useSlots(s.consults)
   const days = useMemo(() => { const out = []; const d = new Date(); d.setHours(12, 0, 0, 0); while (out.length < 8) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) out.push(dayKey(d)) } return out }, [])
   const [day, setDay] = useState(days[0])
@@ -264,7 +268,7 @@ function Reschedule({ c, onClose }) {
 }
 
 function MessageLog() {
-  const s = useLF()
+  const s = useScopedLF()
   const [f, setF] = useState('All')
   const list = s.notifications.filter((n) => f === 'All' || (f === 'Scheduled' ? n.status === 'Scheduled' : f === 'Stopped' ? /opted out|Not sent|Cancelled|Opt-out/.test(n.status) : n.channel === f)).slice(0, 80)
   return (
@@ -287,7 +291,8 @@ function MessageLog() {
 // ---------- matter slide-over
 const MTABS = [['overview', 'Overview'], ['documents', 'Documents'], ['notes', 'Private notes'], ['messages', 'Messages'], ['activity', 'Activity']]
 function MatterPanel({ id, mtab, setMtab, onClose }) {
-  const s = useLF()
+  const s = useScopedLF()
+  const { all: canAssign } = useViewer()
   const m = s.matters.find((x) => x.id === id)
   const [upd, setUpd] = useState('')
   const [team, setTeam] = useState(false)
@@ -322,7 +327,7 @@ function MatterPanel({ id, mtab, setMtab, onClose }) {
       <div className="pt-4 space-y-4">
         {tab === 'overview' && <>
           <section>
-            <div className="flex items-center justify-between"><h3 className="font-sans text-sm font-semibold">Assigned attorneys</h3><button className="inline-flex items-center gap-1 text-sm text-wine hover:underline" onClick={() => setTeam(true)}><UserPlus className="h-4 w-4" />Assign or reassign</button></div>
+            <div className="flex items-center justify-between"><h3 className="font-sans text-sm font-semibold">Assigned attorneys</h3>{canAssign && <button className="inline-flex items-center gap-1 text-sm text-wine hover:underline" onClick={() => setTeam(true)}><UserPlus className="h-4 w-4" />Assign or reassign</button>}</div>
             <ul className="mt-2 flex flex-wrap gap-2">{[m.leadAttorney, ...m.supporting].map((x, i) => { const a = attorneyById(x); return <li key={x} className="flex items-center gap-2 rounded-xl border border-line bg-paper pl-1.5 pr-3 py-1.5"><Portrait a={a} className="h-8 w-8" /><span className="text-sm"><b>{a.name}</b><span className="block text-xs text-slate">{i === 0 ? 'Lead attorney' : 'Supporting'}</span></span></li> })}</ul>
           </section>
           <section className="rounded-xl border border-line">
@@ -354,7 +359,7 @@ function MatterPanel({ id, mtab, setMtab, onClose }) {
 }
 
 function Milestones({ m }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [v, setV] = useState({ label: '', date: '', kind: 'Deadline' })
   const list = [...m.milestones].sort((a, b) => a.at.localeCompare(b.at))
   return (
@@ -372,7 +377,7 @@ function Milestones({ m }) {
 }
 
 function Notes({ m }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [t, setT] = useState('')
   const [by, setBy] = useState(m.leadAttorney)
   return (
@@ -388,7 +393,7 @@ function Notes({ m }) {
 }
 
 function Team({ m, onClose }) {
-  const s = useLF()
+  const s = useScopedLF()
   const [lead, setLead] = useState(m.leadAttorney)
   const [sup, setSup] = useState(m.supporting)
   return (

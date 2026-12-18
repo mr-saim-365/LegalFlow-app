@@ -6,6 +6,7 @@ import { useLF } from '../store'
 import { PRACTICES } from '../data/seed'
 import { Stat } from '../components/ui'
 import { fmtDate } from '../lib/format'
+import { useScopedLF } from '../scope'
 
 const RANGES = [[30, '30 days'], [90, '90 days'], [182, '6 months'], [365, '12 months']]
 const D = 864e5
@@ -35,7 +36,7 @@ function MonthChart({ months }) {
 }
 
 export default function Analytics() {
-  const s = useLF()
+  const s = useScopedLF()
   const [range, setRange] = useState(182)
   const [table, setTable] = useState(false)
   const m = useMemo(() => {
