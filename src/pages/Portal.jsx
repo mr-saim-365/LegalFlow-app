@@ -9,6 +9,7 @@ import Select from '../components/Select'
 const DOTS = { Missing: '#a3392f', Uploaded: '#a86410', Reviewed: '#3f7a4f', Verified: '#3f7a4f', 'Action Required': '#a3392f', 'Not uploaded': '#a99a8c', 'Pending Review': '#a86410', 'Reupload Needed': '#a3392f' }
 import { FileLine, DropZone, Thread } from '../components/shared'
 import { fmtDate, fmtDateTime, fmtTime, ago } from '../lib/format'
+import { useAuth, clientRef } from '../auth'
 
 const TABS = [['status', 'Case status', Info], ['documents', 'Documents', FileCheck2], ['messages', 'Messages', MessageSquare], ['settings', 'Notifications', Bell]]
 
@@ -18,8 +19,9 @@ export default function Portal() {
   const tab = sp.get('tab') || 'status'
   const setTab = (t) => setSp(t === 'status' ? {} : { tab: t }, { replace: true })
   const options = s.matters.filter((m) => m.status !== 'Declined')
-  const m = s.matters.find((x) => x.id === s.portalMatter) || options[0]
-  if (!m) return <Empty title="No client matters" text="Submit an intake form to create one." />
+  const mine = clientRef(useAuth((a) => a.user))
+  const m = mine ? s.matters.find((x) => x.id === mine) : s.matters.find((x) => x.id === s.portalMatter) || options[0]
+  if (!m) return mine ? <Empty title="We couldn't find your matter" text="It may have been removed when the demo data was reset. Please sign out and sign in again, or contact the firm." /> : <Empty title="No client matters" text="Submit an intake form to create one." />
   const lead = s.leads.find((l) => l.id === m.leadId)
   const a = attorneyById(m.leadAttorney)
   const outstanding = m.docs.filter((d) => ['Not uploaded', 'Reupload Needed'].includes(d.status))
@@ -31,10 +33,10 @@ export default function Portal() {
   const unreadFromFirm = m.messages.filter((x) => x.from === 'attorney').length
   return (
     <div className="animate-rise">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-paper px-4 py-2.5">
+      {!mine && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-paper px-4 py-2.5">
         <p className="flex items-center gap-2 text-sm text-slate"><UserRound className="h-4 w-4" />Demo: viewing the portal as</p>
         <Select size="sm" menuWidth={320} value={m.id} onChange={s.setPortalMatter} ariaLabel="Sample client" options={options.slice(0, 40).map((x) => ({ value: x.id, label: x.client, hint: `${practiceById(x.practice).name} · ${x.id}` }))} />
-      </div>
+      </div>}
 
       <header className="card overflow-hidden">
         <div className="bg-ink px-5 sm:px-7 py-6 text-white">

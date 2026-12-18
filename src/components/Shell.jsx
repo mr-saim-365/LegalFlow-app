@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Landmark, CalendarClock, ClipboardList, FolderLock, LayoutDashboard, BarChart3, Bell, RotateCcw, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import { Logo, Toasts, Modal } from './ui'
+import { AccountMenu } from './Auth'
+import { useAuth, canSee } from '../auth'
 import { useLF } from '../store'
 import { ago } from '../lib/format'
 
@@ -40,6 +42,8 @@ export default function Shell() {
 
 function TopBar() {
   const s = useLF()
+  const user = useAuth((a) => a.user)
+  const team = canSee('Team', user)
   const nav = useNavigate()
   const [bell, setBell] = useState(false)
   const [reset, setReset] = useState(false)
@@ -53,7 +57,7 @@ function TopBar() {
           <Logo light />
           <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-rose/50 bg-rose/10 px-2.5 h-7 text-xs font-semibold text-wine-light"><FlaskConical className="h-3.5 w-3.5" />Concept Demonstration: Sample Data Only</span>
           <div className="ml-auto flex items-center gap-1">
-            <div className="relative" ref={ref}>
+            {team && <div className="relative" ref={ref}>
               <button onClick={() => setBell(!bell)} className="relative grid h-9 w-9 place-items-center rounded-lg hover:bg-white/10" aria-label={`Firm notifications, ${unread} unread`} aria-expanded={bell}>
                 <Bell className="h-5 w-5" />{unread > 0 && <span className="num absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose px-1 text-[10px] font-bold text-ink">{unread}</span>}
               </button>
@@ -66,16 +70,17 @@ function TopBar() {
                   </ul>
                 </div>
               )}
-            </div>
-            <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>
+            </div>}
+            {team && <button onClick={() => setReset(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 h-9 text-sm font-semibold hover:bg-white/10" title="Restore the clean sample data"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>}
+            <AccountMenu />
           </div>
         </div>
         <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 pb-2" aria-label="Switch view">
-          {['Public', 'Client', 'Team'].map((g, gi) => (
+          {['Public', 'Client', 'Team'].filter((g) => VIEWS.some((v) => v.group === g && (v.open || canSee(g, user)))).map((g, gi) => (
             <div key={g} className="flex items-center gap-1 shrink-0">
               {gi > 0 && <span className="mx-1.5 h-6 w-px bg-white/15" aria-hidden />}
               <span className="px-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">{GROUP_LABEL[g]}</span>
-              {VIEWS.filter((v) => v.group === g).map(({ to, label, short, icon: I }) => (
+              {VIEWS.filter((v) => v.group === g && (v.open || canSee(g, user))).map(({ to, label, short, icon: I }) => (
                 <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-lg px-3 h-9 text-sm font-medium whitespace-nowrap transition-colors', isActive ? 'bg-page text-ink' : 'text-white/75 hover:text-white hover:bg-white/10')}>
                   <I className="h-4 w-4" /><span className="hidden lg:inline">{label}</span><span className="lg:hidden">{short}</span>
                 </NavLink>

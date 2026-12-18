@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Shell from './components/Shell'
+import { Guard } from './components/Auth'
+import Login from './pages/Login'
 import Website from './pages/Website'
 import Booking from './pages/Booking'
 import Intake from './pages/Intake'
@@ -18,13 +20,14 @@ export default function App() {
   }, [])
   return (
     <Routes>
+      <Route path="login" element={<Login />} />
       <Route element={<Shell />}>
         <Route index element={<Website />} />
         <Route path="booking" element={<Booking />} />
         <Route path="intake" element={<Intake />} />
-        <Route path="portal" element={<Portal />} />
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="analytics" element={<Analytics />} />
+        <Route path="portal" element={<Guard group="Client"><Portal /></Guard>} />
+        <Route path="dashboard" element={<Guard group="Team"><Dashboard /></Guard>} />
+        <Route path="analytics" element={<Guard group="Team"><Analytics /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

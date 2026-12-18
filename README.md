@@ -89,6 +89,27 @@ download as a small generated PDF labelled as sample data.
    (see Dashboard → Messages log → Stopped).
 9. **Analytics:** totals include your test enquiry, intake and booking.
 
+## Sign-in (switchable)
+
+The Team 4 spec asks for **no login wall** on the QA demo link, so sign-in is controlled by one setting:
+
+| `VITE_REQUIRE_LOGIN` | What happens |
+|---|---|
+| `true` (or unset under `npm run dev`) | Sign-in is on for firm staff (every view) and clients (Client Portal, own matter only). The public website, Consultation Booking and Client Intake stay open to everyone. |
+| `false` | No login. The role switcher opens every view straight away, exactly as the spec requires. |
+
+- If the setting isn't set, `npm run dev` has sign-in **on**.
+- `npm run build` and Vercel leave it **off**, unless you add `VITE_REQUIRE_LOGIN=true` to the Vercel environment variables.
+- Every person's email and password is listed in **`CREDENTIALS.md`**. 
+
+How it works:
+- Code lives in `src/auth.js`, `src/pages/Login.jsx` and `src/components/Auth.jsx`. Accounts are in `src/data/accounts.js`, stored as SHA-256 hashes of `email|password`.
+- Opening a protected view while signed out goes to `/login` and returns to that view afterwards. Staff land on `/dashboard` and clients on `/portal`.
+- Five wrong passwords pause sign-in for 30 seconds.
+- "Keep me signed in" keeps the session for 30 days. Without it, the session lasts until the browser tab closes, up to 12 hours.
+- Reset demo restores the data and leaves you signed in.
+- This is a front-end demo sign-in for the concept build. A real deployment needs server-side authentication.
+
 ## Seed and reset
 Sample data comes from a fixed seed in `src/data/seed.js`: 168 enquiries over six months, their consultations
 and matters, plus four detailed client matters (Maya Torres, Daniel Kim, Sofia Alvarez, Robert Hale).
